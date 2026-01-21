@@ -1,4 +1,4 @@
-import { AppConfig } from '../types'
+import { AppConfig } from '@/types'
 
 const CONFIG_KEY = 'insureshaper_config'
 

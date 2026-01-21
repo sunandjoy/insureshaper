@@ -1,4 +1,4 @@
-import { AnalysisResult, Suggestion, DecisionReport, Message, Conversation } from '../types'
+import { AnalysisResult, Suggestion, DecisionReport, Message, Conversation } from '@/types'
 
 export async function analyzeMessage(message: Message): Promise<AnalysisResult> {
   const factContradictions: string[] = []
