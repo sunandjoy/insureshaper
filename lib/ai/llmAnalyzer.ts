@@ -3,11 +3,13 @@ import { Conversation, Message, AppConfig, LLMAnalysisResponse, Suggestion } fro
 const DEFAULT_ENDPOINTS = {
   deepseek: 'https://api.deepseek.com/v1/chat/completions',
   openai: 'https://api.openai.com/v1/chat/completions',
+  custom: '',
 }
 
 const DEFAULT_MODELS = {
   deepseek: 'deepseek-chat',
   openai: 'gpt-4',
+  custom: '',
 }
 
 export async function analyzeWithLLM(
