@@ -55,6 +55,7 @@ export interface LLMAnalysisRequest {
 }
 
 export interface LLMAnalysisResponse {
+  factContradictions: string[]
   logicalErrors: string[]
   vagueStatements: string[]
   evasions: string[]
