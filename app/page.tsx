@@ -11,6 +11,7 @@ import SuggestionPanel from '@/components/SuggestionPanel'
 import ReportView from '@/components/ReportView'
 import SettingsModal from '@/components/SettingsModal'
 import LoadingOverlay from '@/components/LoadingOverlay'
+import PWAInstallPrompt from '@/components/PWAInstallPrompt'
 
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -206,20 +207,20 @@ export default function Home() {
               )}
               <button
                 onClick={() => setShowSettings(true)}
-                className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
+                className="px-4 py-2 sm:py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors active:scale-95 touch-manipulation"
               >
                 设置
               </button>
               <button
                 onClick={createNewConversation}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                className="px-4 py-2 sm:py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors active:scale-95 touch-manipulation"
               >
                 新建对话
               </button>
               {currentConversation && currentConversation.messages.length > 0 && (
                 <button
                   onClick={handleGenerateReport}
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                  className="px-4 py-2 sm:py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors active:scale-95 touch-manipulation"
                 >
                   生成报告
                 </button>
@@ -284,6 +285,7 @@ export default function Home() {
         }}
       />
       {isAnalyzing && <LoadingOverlay />}
+      <PWAInstallPrompt />
     </div>
   )
 }
