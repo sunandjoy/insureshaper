@@ -21,20 +21,26 @@ export default function OCRResultPreview({ texts, onConfirm, onCancel }: OCRResu
       const trimmedText = text.trim()
       if (!trimmedText) return
 
-      if (trimmedText.includes('用户：') || trimmedText.includes('用户:')) {
+      const userPatterns = ['用户：', '用户:', 'User:', 'user:', '问：', 'Q:']
+      const assistantPatterns = ['保险AI：', '保险AI:', 'AI:', 'Assistant:', 'assistant:', '答：', 'A:', '回复：', 'Reply:']
+
+      const isUserLine = userPatterns.some(pattern => trimmedText.startsWith(pattern))
+      const isAssistantLine = assistantPatterns.some(pattern => trimmedText.startsWith(pattern))
+
+      if (isUserLine) {
         if (currentContent) {
           messages.push({ role: currentRole || 'assistant', content: currentContent })
         }
         currentRole = 'user'
-        currentContent = trimmedText.replace(/^(用户：|用户:)\s*/, '')
-      } else if (trimmedText.includes('保险AI：') || trimmedText.includes('保险AI:')) {
+        currentContent = userPatterns.reduce((acc, pattern) => trimmedText.replace(new RegExp(`^${pattern.replace(':', '\\:')}`), ''), trimmedText)
+      } else if (isAssistantLine) {
         if (currentContent) {
           messages.push({ role: currentRole || 'user', content: currentContent })
         }
         currentRole = 'assistant'
-        currentContent = trimmedText.replace(/^(保险AI：|保险AI:)\s*/, '')
+        currentContent = assistantPatterns.reduce((acc, pattern) => trimmedText.replace(new RegExp(`^${pattern.replace(':', '\\:')}`), ''), trimmedText)
       } else if (currentRole) {
-        currentContent += '\n' + trimmedText
+        currentContent += (currentContent ? '\n' : '') + trimmedText
       } else {
         currentContent = trimmedText
       }
@@ -44,6 +50,7 @@ export default function OCRResultPreview({ texts, onConfirm, onCancel }: OCRResu
       }
     })
 
+    console.log('Parsed messages:', messages)
     return messages
   }
 
