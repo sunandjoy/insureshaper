@@ -12,6 +12,8 @@ import ReportView from '@/components/ReportView'
 import SettingsModal from '@/components/SettingsModal'
 import LoadingOverlay from '@/components/LoadingOverlay'
 import PWAInstallPrompt from '@/components/PWAInstallPrompt'
+import ScreenshotUpload from '@/components/ScreenshotUpload'
+import OCRResultPreview from '@/components/OCRResultPreview'
 
 export default function Home() {
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -20,6 +22,8 @@ export default function Home() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [report, setReport] = useState<DecisionReport | null>(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [showScreenshotUpload, setShowScreenshotUpload] = useState(false)
+  const [ocrTexts, setOcrTexts] = useState<string[]>([])
   const [config, setConfig] = useState<AppConfig>({ apiKey: '', apiProvider: 'deepseek' })
   const [useLLM, setUseLLM] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
@@ -44,6 +48,73 @@ export default function Home() {
     setAnalysis(null)
     setSuggestions([])
     setReport(null)
+  }
+
+  const handleScreenshotsUploaded = (texts: string[]) => {
+    setShowScreenshotUpload(false)
+    setOcrTexts(texts)
+  }
+
+  const handleOCRConfirm = async (parsedMessages: Array<{ role: 'user' | 'assistant'; content: string }>) => {
+    if (!currentConversation) {
+      createNewConversation()
+      return
+    }
+
+    const newMessages: Message[] = parsedMessages.map((msg, index) => ({
+      id: `${Date.now()}-${index}`,
+      role: msg.role,
+      content: msg.content,
+      timestamp: Date.now() + index * 1000,
+    }))
+
+    const updatedConversation = {
+      ...currentConversation,
+      messages: [...currentConversation.messages, ...newMessages],
+      updatedAt: Date.now(),
+    }
+
+    setCurrentConversation(updatedConversation)
+    saveConversation(updatedConversation)
+
+    if (newMessages.some(m => m.role === 'assistant')) {
+      setIsAnalyzing(true)
+      try {
+        const lastAssistantMessage = newMessages.filter(m => m.role === 'assistant').pop()
+
+        if (lastAssistantMessage) {
+          const analysisResponse = await fetch('/api/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              message: lastAssistantMessage,
+              conversation: updatedConversation,
+              config: useLLM ? config : null,
+            }),
+          })
+
+          const analysisData = await analysisResponse.json()
+          setAnalysis(analysisData)
+
+          const suggestionsResponse = await fetch('/api/suggestions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              conversation: updatedConversation,
+              lastAnalysis: analysisData,
+              suggestions: analysisData.suggestions,
+            }),
+          })
+
+          const suggestionsData = await suggestionsResponse.json()
+          setSuggestions(suggestionsData)
+        }
+      } catch (error) {
+        console.error('Analysis failed:', error)
+      } finally {
+        setIsAnalyzing(false)
+      }
+    }
   }
 
   const handleSendMessage = async (content: string, role: 'user' | 'assistant') => {
@@ -217,6 +288,12 @@ export default function Home() {
               >
                 新建对话
               </button>
+              <button
+                onClick={() => setShowScreenshotUpload(true)}
+                className="px-4 py-2 sm:py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors active:scale-95 touch-manipulation"
+              >
+                截图上传
+              </button>
               {currentConversation && currentConversation.messages.length > 0 && (
                 <button
                   onClick={handleGenerateReport}
@@ -286,6 +363,26 @@ export default function Home() {
       />
       {isAnalyzing && <LoadingOverlay />}
       <PWAInstallPrompt />
+      {showScreenshotUpload && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <ScreenshotUpload
+              onScreenshotsUploaded={handleScreenshotsUploaded}
+            />
+          </div>
+        </div>
+      )}
+      {ocrTexts.length > 0 && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <OCRResultPreview
+              texts={ocrTexts}
+              onConfirm={handleOCRConfirm}
+              onCancel={() => setOcrTexts([])}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

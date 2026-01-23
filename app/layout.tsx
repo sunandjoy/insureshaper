@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 
@@ -8,7 +8,6 @@ export const metadata: Metadata = {
   title: '整小保 - 智能对话分析助手V2',
   description: '帮助您在与保险AI对话时获得更好的保护，分析逻辑错误、模糊表达和回避问题',
   manifest: '/manifest.json',
-  themeColor: '#3b82f6',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -18,6 +17,10 @@ export const metadata: Metadata = {
     icon: '/icon-192.svg',
     apple: '/icon-192.svg',
   },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#3b82f6',
 }
 
 export default function RootLayout({
